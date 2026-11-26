@@ -24,6 +24,8 @@ class btGhostObject;
 class btRigidBody;
 class btSoftBody;
 class btTriangleMesh;
+class btTypedConstraint;
+struct btJointFeedback;
 
 // Collision shape/type
 enum CollisionShape {
@@ -83,6 +85,36 @@ struct RaycastResult {
     vector3df hitNormal = vector3df(0, 0, 0);
     // Normalized distance from ray start to hit point in the range 0..1.
     float hitFraction = 1.0f;
+};
+
+// Joint type (how 2 SceneNodes are connected with each other)
+enum JointType {
+    JT_FIXED,       // Welds A and B together. Glue, but physically correct glue
+    JT_POINT,       // Ball-socket: shared point, free rotation (chains, ropes, wrecking balls)
+    JT_HINGE,       // Rotates around axis (doors, levers, knees)
+    JT_SLIDER,      // Slides along axis (pistons, drawers, elevators)
+    JT_CONE,        // Ball-socket with a swing cone and a twist limit around axis (ragdoll shoulders)
+    JT_UNIVERSAL,   // Rotates around axis and a second perpendicular axis, but never twists (robot hips, joysticks)
+    JT_SPRING,      // Shock absorber along axis (suspensions, pogo sticks)
+    JT_GEAR,        // Couples the rotation of A and B around axis with a ratio (gears, belts)
+    JT_WHEEL        // Car wheel: A = chassis, B = wheel, axle = axis, steering + suspension along A's local Y
+};
+
+struct PhysicsJoint {
+    btTypedConstraint* constraint = nullptr;
+    std::shared_ptr<btJointFeedback> feedback; // Forces the solver applied in the last step
+    JointType type = JT_FIXED;
+    Identifier nodeA;
+    Identifier nodeB; // Identifier::INVALID = attached to the world
+    std::function<void(Identifier joint)> onBreak;
+    // Motor (spins/pushes with a velocity)
+    float motorVelocity = 0.0f;     // deg/s or units/s
+    float motorMaxForce = 0.0f;     // 0 = off
+    // Target (servo, drives to a position and holds it)
+    vector3df target = vector3df(0.0f); // deg or units (single axis joints only use x)
+    float targetMaxForce = 0.0f;    // 0 = off
+    bool enabled = true;
+    bool broken = false;
 };
 
 struct MovementTask {

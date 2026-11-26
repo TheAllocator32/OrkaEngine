@@ -73,6 +73,7 @@ void PhysicsEngine::createPhysicsWorldInternal(float gravityY, float softBodyGra
     sm_world->setGravity(btVector3(0, gravityY, 0));
     sm_world->getSolverInfo().m_numIterations = solverIterations;
     sm_world->getSolverInfo().m_splitImpulse = splitImpulse;
+    sm_world->setInternalTickCallback(&PhysicsEngine::jointPreTick, nullptr, true);
 
     sm_softBodyWorldInfo = new btSoftBodyWorldInfo();
     sm_softBodyWorldInfo->m_broadphase = sm_broadphase;
@@ -713,8 +714,15 @@ void PhysicsEngine::addRigidBody(Identifier sceneNode, WhaleMLFile& settings, Mo
         rigidBody->setCcdSweptSphereRadius(ccdSweptSphereRadius);
     }
 
-    if (settings.hasKey("kinematic") && settings["kinematic"].asBool()) 
+    if (settings.hasKey("kinematic") && settings["kinematic"].asBool())
         rigidBody->setCollisionFlags(rigidBody->getCollisionFlags() | btCollisionObject::CF_KINEMATIC_OBJECT);
+
+    // Sleeping: per body settings, world defaults otherwise
+    const float sleepThresholdLinear = settings.floating("sleep_threshold_linear", sm_sleepThresholdLinear);
+    const float sleepThresholdAngular = settings.floating("sleep_threshold_angular", sm_sleepThresholdAngular);
+    rigidBody->setSleepingThresholds(sleepThresholdLinear, sleepThresholdAngular * SIMD_RADS_PER_DEG);
+    if (!settings.boolean("can_sleep", true))
+        rigidBody->setActivationState(DISABLE_DEACTIVATION);
 
     if (sm_world == nullptr) {
         Logger::log(LET_ERROR, "Orka, Physics Engine", "Cannot add rigid body: physics world not initialized yet.");
@@ -997,6 +1005,7 @@ void PhysicsEngine::removeBodies(const std::vector<Identifier>& sceneNodes) {
 bool PhysicsEngine::deleteBodyNoLock(Identifier sceneNode) {
     PhysicsEngine::clearSceneNodePhysicsTransformCallback(sceneNode);
     sm_moveTasks.erase(sceneNode);
+    removeJointsOfSceneNodeNoLock(sceneNode); // Joints must go before their bodies or Bullet ends up with dangling pointers
 
     for (auto it = sm_rigidNodes.begin(); it != sm_rigidNodes.end(); ++it) {
         if (it->sceneNode != sceneNode) continue;
@@ -1130,6 +1139,7 @@ void PhysicsEngine::update(bool blockThread) {
     if (sm_world != nullptr) {
         const int maxSubSteps = sm_simulationSpeed > 0 ? 10 : 4;
         sm_world->stepSimulation(dt, maxSubSteps, fixedStep);
+        checkBrokenJointsNoLock();
     }
 
     TransformFrame nextTransformFrame;
@@ -1193,11 +1203,10 @@ void PhysicsEngine::update(bool blockThread) {
         }
     }
 
-    auto moveSceneNodes = SceneManager::sm_sceneNodes.get();
     for (auto it = sm_moveTasks.begin(); it != sm_moveTasks.end(); ) {
         auto& task = it->second;
         task.elapsedTime += dt;
-        auto* obj = getBodyNoLock(task.sceneNode);
+        auto* obj = getBodyNoLock(task.sceneNode); // Locks sm_sceneNodes itself, so we must not hold that lock here (deadlock!)
         if (!obj) {
             it = sm_moveTasks.erase(it);
             continue;
@@ -1208,13 +1217,16 @@ void PhysicsEngine::update(bool blockThread) {
             continue;
         }
 
+        auto moveSceneNodes = SceneManager::sm_sceneNodes.get();
         auto sceneNodeIt = moveSceneNodes->find(task.sceneNode);
         if (sceneNodeIt == moveSceneNodes->end() || !sceneNodeIt->second) {
+            moveSceneNodes.unlock();
             it = sm_moveTasks.erase(it);
             continue;
         }
-
         vector3df currentPos = sceneNodeIt->second->getPosition();
+        moveSceneNodes.unlock();
+
         vector3df toTarget = task.targetPos - currentPos;
         float timeLeft = task.totalTime - task.elapsedTime;
         if (timeLeft <= 0.01f || toTarget.length() < 0.01f) {
@@ -1223,10 +1235,10 @@ void PhysicsEngine::update(bool blockThread) {
             continue;
         }
         vector3df velocity = toTarget / timeLeft;
+        body->activate(true); // Sleeping bodies ignore velocities, so move() would silently do nothing
         body->setLinearVelocity(btVector3(velocity.x, velocity.y, velocity.z));
         ++it;
     }
-    moveSceneNodes.unlock();
 
     lock.unlock();
 
@@ -1294,6 +1306,10 @@ void PhysicsEngine::createPhysicsWorld(std::string filepath) {
     if (db.hasKey("threading.multithreaded_solver")) useMtSolver = db["threading.multithreaded_solver"].asBool();
     else if (db.hasKey("multithreaded_solver")) useMtSolver = db["multithreaded_solver"].asBool();
 
+    sm_sleepThresholdLinear = db.floating("sleep_threshold_linear", xm_defaultSleepThresholdLinear);
+    sm_sleepThresholdAngular = db.floating("sleep_threshold_angular", xm_defaultSleepThresholdAngular);
+    gDeactivationTime = db.floating("sleep_delay", xm_defaultSleepDelay); // Bullet global, there is only one world anyway
+
     PhysicsEngine::createPhysicsWorldInternal(
         gravityY,
         gravityY,
@@ -1311,6 +1327,9 @@ void PhysicsEngine::createPhysicsWorld(std::string filepath) {
 
 void PhysicsEngine::createDefaultPhysicsWorld() {
     BEGINLAMBDA
+    sm_sleepThresholdLinear = xm_defaultSleepThresholdLinear;
+    sm_sleepThresholdAngular = xm_defaultSleepThresholdAngular;
+    gDeactivationTime = xm_defaultSleepDelay;
     PhysicsEngine::createPhysicsWorldInternal(
         -9.81f,
         -9.81f * 10.0f,
@@ -1328,6 +1347,7 @@ void PhysicsEngine::createDefaultPhysicsWorld() {
 
 void PhysicsEngine::destroyPhysicsWorld() {
     scheduleBlocking([=]() {
+    removeAllJointsNoLock();
     for (auto& rn : sm_rigidNodes) {
         if (rn.body) {
             if (sm_world && rn.active) sm_world->removeRigidBody(rn.body);
@@ -1561,6 +1581,7 @@ void PhysicsEngine::setPosition(Identifier sceneNode, vector3df position, bool s
             if (body->getMotionState())
                 body->getMotionState()->setWorldTransform(trans);
             resetRigidNodeTransformSnapshotNoLock(sceneNode, trans);
+            body->activate(true); // A sleeping body teleported into the air would just hover there otherwise
             if (!stopMovement) return;
             body->setLinearVelocity(btVector3(0, 0, 0));
             body->setAngularVelocity(btVector3(0, 0, 0));
@@ -1606,6 +1627,7 @@ void PhysicsEngine::setRotation(Identifier sceneNode, quaternion rotation, bool 
             if (body->getMotionState())
                 body->getMotionState()->setWorldTransform(trans);
             resetRigidNodeTransformSnapshotNoLock(sceneNode, trans);
+            body->activate(true);
             if (!stopMovement) return;
             body->setLinearVelocity(btVector3(0, 0, 0));
             body->setAngularVelocity(btVector3(0, 0, 0));
@@ -1729,6 +1751,65 @@ void PhysicsEngine::setMass(Identifier sceneNode, float mass) {
         Logger::log(LET_WARN, "Orka, Physics Engine", "Oops! Remember: setMass only works with Rigid and Soft bodies!");
     }
     ENDLAMBDA
+}
+
+void PhysicsEngine::setCanSleep(Identifier sceneNode, bool canSleep) {
+    BEGINLAMBDA
+    btCollisionObject* obj = getBodyNoLock(sceneNode);
+    if (!obj) return;
+    btRigidBody* body = btRigidBody::upcast(obj);
+    if (!body) {
+        Logger::log(LET_WARN, "Orka, Physics Engine", "setCanSleep only works with rigid bodies. Everything else sleeps whenever it wants!");
+        return;
+    }
+    if (canSleep) {
+        if (body->getActivationState() == DISABLE_DEACTIVATION) body->forceActivationState(ACTIVE_TAG);
+        body->setDeactivationTime(0.0f); // Gets the full sleep delay before dozing off
+    } else {
+        body->forceActivationState(DISABLE_DEACTIVATION); // Also wakes it up
+    }
+    ENDLAMBDA
+}
+
+void PhysicsEngine::setSleepThresholds(Identifier sceneNode, float linear, float angular) {
+    BEGINLAMBDA
+    btCollisionObject* obj = getBodyNoLock(sceneNode);
+    if (!obj) return;
+    btRigidBody* body = btRigidBody::upcast(obj);
+    if (!body) {
+        Logger::log(LET_WARN, "Orka, Physics Engine", "setSleepThresholds only works with rigid bodies.");
+        return;
+    }
+    body->setSleepingThresholds(linear, angular * SIMD_RADS_PER_DEG);
+    ENDLAMBDA
+}
+
+void PhysicsEngine::wakeUp(Identifier sceneNode) {
+    BEGINLAMBDA
+    btCollisionObject* obj = getBodyNoLock(sceneNode);
+    if (!obj) return;
+    btRigidBody* body = btRigidBody::upcast(obj);
+    if (!body) {
+        Logger::log(LET_WARN, "Orka, Physics Engine", "wakeUp only works with rigid bodies.");
+        return;
+    }
+    body->activate(true); // Bullet wakes the rest of the island in the next step. Good morning!
+    ENDLAMBDA
+}
+
+bool PhysicsEngine::isSleeping(Identifier sceneNode) {
+    bool sleeping = false;
+    scheduleBlocking([sceneNode, &sleeping]() {
+        btCollisionObject* obj = getBodyNoLock(sceneNode);
+        if (!obj) return;
+        btRigidBody* body = btRigidBody::upcast(obj);
+        if (!body) {
+            Logger::log(LET_WARN, "Orka, Physics Engine", "isSleeping only works with rigid bodies.");
+            return;
+        }
+        sleeping = body->getActivationState() == ISLAND_SLEEPING;
+    });
+    return sleeping;
 }
 
 float PhysicsEngine::getMass(Identifier sceneNode) {

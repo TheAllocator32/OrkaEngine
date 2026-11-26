@@ -16,7 +16,9 @@
 #include "../whaleml/WhaleMLFile.hpp"
 #include "../essentials/Threading.hpp"
 #include "PhysicsTypes.hpp"
+#include <atomic>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 #include <mutex>
@@ -34,6 +36,7 @@ class btSoftBodyRigidBodyCollisionConfiguration;
 class btSoftBodyWorldInfo;
 class btSoftRigidDynamicsWorld;
 class btTransform;
+class btTypedConstraint;
 class btVector3;
 class SceneManager;
 
@@ -79,6 +82,14 @@ public:
     static void setMass(Identifier sceneNode, float mass);
     // Returns the mass of a Rigid or Soft Body
     static float getMass(Identifier sceneNode);
+    // Allows/forbids a body to fall asleep. Sleeping bodies are frozen until something wakes them (Only RigidBodies supported)
+    static void setCanSleep(Identifier sceneNode, bool canSleep);
+    // Sets the speeds below which a body falls asleep after the sleep delay (linear in units/s, angular in deg/s) (Only RigidBodies supported)
+    static void setSleepThresholds(Identifier sceneNode, float linear, float angular);
+    // Wakes up a sleeping body and everything connected to it (Only RigidBodies supported)
+    static void wakeUp(Identifier sceneNode);
+    // Returns true if the body is currently sleeping (Only RigidBodies supported)
+    static bool isSleeping(Identifier sceneNode);
     // Returns the bare rigidBody/softBody bonded to the SceneNode
     static btCollisionObject* getBody(Identifier sceneNode);
     // Returns true if a body exists for sceneNode without warning logs
@@ -101,6 +112,43 @@ public:
     static RaycastResult raycast(vector3df from, vector3df to);
     // Returns all physics bodies (and their individual intersections) hit between two world-space points, sorted by distance
     static std::vector<RaycastResult> raycastAll(vector3df from, vector3df to);
+
+    // Joints (Rigid Bodies only):
+    // Positive angles/positions always mean: B moves right-handed around (or along) axis relative to A. Attached to the world, the node itself is the one that moves
+    // Connects nodeA and nodeB at local anchors (model space, scale is applied for you). axis is in nodeA's local space. nodeB = Identifier::INVALID attaches nodeA to the world (anchorB is ignored then). Returns the joint ID
+    static Identifier addJoint(JointType type, Identifier nodeA, vector3df anchorA, Identifier nodeB, vector3df anchorB, vector3df axis = vector3df(0, 1, 0), bool collideConnected = false);
+    // Same as above, but type, axis, limits, motor, target, spring, ratio and break threshold come from a (.joint).whaleml file
+    static Identifier addJoint(Identifier nodeA, vector3df anchorA, Identifier nodeB, vector3df anchorB, std::string settingsFile);
+    static Identifier addJoint(Identifier nodeA, vector3df anchorA, Identifier nodeB, vector3df anchorB, WhaleMLFile& settings);
+    // Removes a(ll) joint(s). Joints are also removed automatically when one of their bodies is removed
+    static void removeJoint(Identifier joint);
+    static void clearJoints();
+    // Enables/disables a joint. Enabling also repairs a broken joint (move the nodes back first, or they snap together!)
+    static void setJointEnabled(Identifier joint, bool enabled);
+    // Sets the limits (lower > upper = no limit). Hinge: angle, Slider/Spring: distance, Universal: angle (both axes), Wheel: steering angle, Cone: (swing, twist). Angles in degrees
+    static void setJointLimits(Identifier joint, float lower, float upper);
+    // Spins/pushes the joint with targetVelocity (deg/s or units/s). maxForce 0 = off. Hinge, Slider, Wheel (axle)
+    static void setJointMotor(Identifier joint, float targetVelocity, float maxForce);
+    // Drives the joint to target (deg or units) and holds it there (servo). maxForce 0 = off. Hinge, Slider, Wheel (steering)
+    static void setJointTarget(Identifier joint, float target, float maxForce);
+    // Drives a multi-axis joint to target angles in degrees and holds them. maxForce 0 = off. Cone (x = twist, y/z = swing), Universal (x = around axis, y = lift: positive tilts B towards axis)
+    static void setJointTarget(Identifier joint, vector3df target, float maxForce);
+    // Sets spring stiffness and damping (stiffness 0 = no spring). Spring, Wheel (suspension)
+    static void setJointSpring(Identifier joint, float stiffness, float damping);
+    // Sets the gear ratio: B turns at 1/ratio of A's speed in the opposite direction, like real meshing gears (negative ratio = same direction). Gear only
+    static void setJointRatio(Identifier joint, float ratio);
+    // The joint breaks when more than threshold impulse goes through it in one step (0 = unbreakable). onBreak is called on the physics thread
+    static void setJointBreakThreshold(Identifier joint, float threshold, std::function<void(Identifier joint)> onBreak = nullptr);
+    // Returns true if the joint was broken by exceeding its break threshold (false for intact, unbreakable or unknown joints)
+    static bool isJointBroken(Identifier joint);
+    // Returns the current angle (deg) or distance. Hinge, Slider, Spring, Wheel (steering)
+    static float getJointPosition(Identifier joint);
+    // Returns the current angles (deg) of a multi-axis joint, same layout as setJointTarget. Cone, Universal
+    static vector3df getJointRotation(Identifier joint);
+    // Returns the linear impulse that went through the joint in the last step, comparable to the break threshold (e.g. for creaking sounds before it breaks)
+    static float getJointAppliedImpulse(Identifier joint);
+    // Returns the bare btTypedConstraint (for advanced users)
+    static btTypedConstraint* getJointConstraint(Identifier joint);
 
     // Body physics instantiation!
     // Adds a Rigid Body (Or Kinematic body)! Can be called manually but is usually done by SceneNode
@@ -193,6 +241,14 @@ private:
     static bool deleteBodyNoLock(Identifier sceneNode);
     static bool internalAreCollidingNoLock(btCollisionObject* objA, btCollisionObject* objB, btDynamicsWorld* world);
     static bool areCollidingNoLock(Identifier a, Identifier b);
+    static void createJointNoLock(Identifier joint, JointType type, Identifier nodeA, vector3df anchorA, Identifier nodeB, vector3df anchorB, vector3df axis, bool collideConnected);
+    static PhysicsJoint* getJointNoLock(Identifier joint, std::string_view caller);
+    static void deleteJointNoLock(PhysicsJoint& joint);
+    static void removeJointsOfSceneNodeNoLock(Identifier sceneNode);
+    static void removeAllJointsNoLock();
+    static void checkBrokenJointsNoLock();
+    // Bullet pre-tick callback (every substep): drives joint motors and targets
+    static void jointPreTick(btDynamicsWorld* world, float timeStep);
     static void createPhysicsWorldInternal(float gravityY, float softBodyGravityY, int solverIterations, bool splitImpulse, float airDensity, float waterDensity, float waterOffset, const btVector3& waterNormal, bool useMtDispatcher, bool useMtSolver);
 private:
     inline static std::vector<RigidNode> sm_rigidNodes;
@@ -210,6 +266,14 @@ private:
     inline static std::unordered_map<Identifier, CollisionCallback> sm_collisionCallbacks;
     inline static Identifier sm_collisionCallbackIDCounter = 0;
     inline static std::unordered_map<Identifier, MovementTask> sm_moveTasks;
+    // Sleeping defaults (Bullet's: 0.8 units/s, 1 rad/s, 2 s). Overridden by .world.whaleml, used for every new rigid body
+    static constexpr float xm_defaultSleepThresholdLinear = 0.8f;
+    static constexpr float xm_defaultSleepThresholdAngular = 57.29578f;
+    static constexpr float xm_defaultSleepDelay = 2.0f;
+    inline static float sm_sleepThresholdLinear = xm_defaultSleepThresholdLinear;
+    inline static float sm_sleepThresholdAngular = xm_defaultSleepThresholdAngular;
+    inline static std::unordered_map<Identifier, PhysicsJoint> sm_joints;
+    inline static std::atomic_int32_t sm_jointIDCounter = 0;
     inline static std::atomic_bool sm_physicsThreadRunning = false;
     inline static std::atomic_int sm_pauseRequests = 0;
     inline static threadsafe<std::vector<std::function<void()>>> sm_physicsThreadTasks;
