@@ -1,0 +1,11 @@
+# Bundled third-party libraries and their implementation units.
+audio/ext_miniaudio.* linguist-vendored
+audio/ext_stb_vorbis.h linguist-vendored
+crypto/ext_monocypher.* linguist-vendored
+gui/ext_imgui_toggle/** linguist-vendored
+gui/ext_imspinner.h linguist-vendored
+network/ext_enet.* linguist-vendored
+network/ext_httplib.h linguist-vendored
+renderer/ext_stb_image*.h linguist-vendored
+renderer/ext_tiny_gltf_v3.h linguist-vendored
+renderer/ext_tinygltf_json.h linguist-vendored
