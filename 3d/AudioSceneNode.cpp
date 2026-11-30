@@ -60,6 +60,7 @@ static void logAudioAssetLoad(std::string_view path) {
 }
 
 void AudioSceneNode::loadFile(std::string_view path) {
+    m_loadFileSucceeded = false;
     WhaleMLFile db;
     try {
         db.load(std::string(path));
@@ -96,6 +97,7 @@ void AudioSceneNode::loadFile(std::string_view path) {
     const std::string script = db.string("script.file", "");
     const bool instanceScript = db.boolean("script.instance", true);
     SceneNode::create(script, instanceScript);
+    m_loadFileSucceeded = true;
 }
 
 void AudioSceneNode::loadAudioFile(std::string_view path) {

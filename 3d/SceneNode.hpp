@@ -113,6 +113,8 @@ public:
     // Returns whether this SceneNode is queued for deferred destruction
     inline bool isDestroyPending() const { return m_destroyPending; }
     inline bool isValid() const { return !m_destroyPending && m_id != Identifier::INVALID; }
+    // Check after loadFile(); false means the file failed to load.
+    inline bool isFileLoaded() const { return m_loadFileSucceeded && !m_destroyPending; }
 
     // Sets a custom user string (e.g. for identification, grouping etc...)
     inline void setCustomUserData(std::string_view tag) { m_customUserDataString = tag; }
@@ -148,6 +150,7 @@ protected:
     bool m_addedToSceneManager = false;
     bool m_visible = true;
     bool m_destroyPending = false;
+    bool m_loadFileSucceeded = false;
     std::string m_customUserDataString;
     std::unique_ptr<WhaleMLFile> m_customUserWhaleMLFile;
     vector3df m_position = vector3df(0.0f, 0.0f, 0.0f);

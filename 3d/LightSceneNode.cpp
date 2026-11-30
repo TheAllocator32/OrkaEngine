@@ -16,6 +16,7 @@
 #include "essentials/Logger.hpp"
 
 void LightSceneNode::loadFile(std::string_view file) {
+    m_loadFileSucceeded = false;
     WhaleMLFile db(file);
     db.navigate("light");
 
@@ -84,6 +85,7 @@ void LightSceneNode::loadFile(std::string_view file) {
     bool instanceScript = db.boolean("instance", true);
 
     createManual(name, type, color, intensity, range, scriptPath, instanceScript, spotOuterConeAngle, spotInnerConeAngle, enableShadows, shadowResolution);
+    m_loadFileSucceeded = true;
 }
 
 void LightSceneNode::createManual(std::string_view name, LightType type, Color color, float intensity, float range, std::string_view scriptPath, bool instanceScript, float outerCone, float innerCone, bool enableShadows, int shadowResolution) {

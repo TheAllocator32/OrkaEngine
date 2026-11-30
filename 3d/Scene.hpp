@@ -39,6 +39,8 @@ public:
 
     // Loads the .scene.whaleml file
     void loadFile(std::string_view filepath);
+    // Check after loadFile(); false means the file failed to load.
+    inline bool isFileLoaded() const { return m_loaded; }
     // Unloads scene and destroys all associated SceneNodes
     void destroy();
 
@@ -47,7 +49,7 @@ public:
     inline vector3df getPosition() const { return m_position; }
 
     // Returns all Orka SceneNodes that belong to this Scene (INCLUDING SCENENODES THAT BELONG TO CHUNKS!)
-    inline std::vector<Identifier> getSceneNodes() const;
+    std::vector<Identifier> getSceneNodes() const;
     inline std::span<const std::unique_ptr<Chunk>> getChunks() const { return m_chunks; }
     // Returns name set in .scene.whaleml
     inline std::string_view getName() const { return m_name; }

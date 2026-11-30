@@ -128,6 +128,7 @@ static inline bool hasExplicitPhysicsBody(std::string_view bodyType) {
 }
 
 void ModelSceneNode::loadFile(std::string_view scenenodeFile) {
+    m_loadFileSucceeded = false;
     m_filepath = toSceneNodeCacheKey(scenenodeFile);
     WhaleMLFile db(scenenodeFile);
 
@@ -153,6 +154,7 @@ void ModelSceneNode::loadFile(std::string_view scenenodeFile) {
     ProgressManager::step(m_progressID); // File Loaded
     m_fileLoaded = true;
     createManual(name, MiscTools::getPath(scenenodeFile), model, body, bodySettings, script, shaderType, shaderFile, instanceScript);
+    m_loadFileSucceeded = db.isValid() && (model.empty() || m_model != nullptr);
 }
 #ifdef ORKA_DISABLE_PHYSICS
 void ModelSceneNode::loadGLB(std::string_view modelFile) {
