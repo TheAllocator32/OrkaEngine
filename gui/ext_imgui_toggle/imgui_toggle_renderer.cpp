@@ -1,16 +1,4 @@
 #include "imgui_toggle_renderer.h"
-
-namespace
-{
-ImOffsetRect LerpOffsetRect(const ImOffsetRect& a, const ImOffsetRect& b, float t)
-{
-    return ImOffsetRect(
-        ImLerp(a.Top, b.Top, t),
-        ImLerp(a.Left, b.Left, t),
-        ImLerp(a.Bottom, b.Bottom, t),
-        ImLerp(a.Right, b.Right, t));
-}
-}
 #include "imgui_toggle_palette.h"
 #include "imgui_toggle_math.h"
 
@@ -105,6 +93,8 @@ bool ImGuiToggleRenderer::Render()
     IMGUI_TEST_ENGINE_ITEM_INFO(_id, _label, g.LastItemData.StatusFlags | ImGuiItemStatusFlags_Checkable | (*_value ? ImGuiItemStatusFlags_Checked : 0));
     return pressed;
 }
+
+
 void ImGuiToggleRenderer::ValidateConfig()
 {
     IM_ASSERT_USER_ERROR(_config.Size.x >= 0, "Size.x specified was negative.");
@@ -228,7 +218,7 @@ void ImGuiToggleRenderer::DrawFrame(ImU32 color_frame)
     if (HasBorderedFrame())
     {
         const ImU32 color_frame_border = ImGui::GetColorU32(_palette.FrameBorder);
-        DrawRectBorder(_boundingBox, color_frame_border, frame_rounding, _state.FrameBorderThickness);
+        DrawRectBorder(_boundingBox, color_frame_border, frame_rounding, GetFrameBorderThickness());
     }
 }
 
@@ -416,7 +406,7 @@ void ImGuiToggleRenderer::UpdateStateConfig()
 
     _state.FrameBorderThickness = ImLerp(_config.Off.FrameBorderThickness, _config.On.FrameBorderThickness, _animationPercent);
     _state.KnobBorderThickness = ImLerp(_config.Off.KnobBorderThickness, _config.On.KnobBorderThickness, _animationPercent);
-    _state.KnobInset = LerpOffsetRect(_config.Off.KnobInset, _config.On.KnobInset, _animationPercent);
+    _state.KnobInset = ImLerp(_config.Off.KnobInset, _config.On.KnobInset, _animationPercent);
     _state.KnobOffset = ImLerp(_config.Off.KnobOffset, _config.On.KnobOffset, _animationPercent);
 }
 
