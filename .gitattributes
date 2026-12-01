@@ -9,3 +9,5 @@ network/ext_httplib.h linguist-vendored
 renderer/ext_stb_image*.h linguist-vendored
 renderer/ext_tiny_gltf_v3.* linguist-vendored
 renderer/ext_tinygltf_json_c.h linguist-vendored
+renderer/shaders/smaa/AreaTex.h linguist-vendored
+renderer/shaders/smaa/SearchTex.h linguist-vendored
