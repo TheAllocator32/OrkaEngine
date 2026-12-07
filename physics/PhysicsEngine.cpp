@@ -1106,7 +1106,8 @@ void PhysicsEngine::update(bool blockThread) {
     auto start = std::chrono::steady_clock::now();
     std::unique_lock<std::mutex> lock(sm_physicsMutex);
     bool block = blockThread && sm_physicsThreadRunning;
-    const float fixedStep = sm_simulationSpeed > 0 ? 1.0f / static_cast<float>(sm_simulationSpeed) : (1.0f / 60.0f);
+    const int simulationSpeed = sm_simulationSpeed.load(std::memory_order_relaxed);
+    const float fixedStep = simulationSpeed > 0 ? 1.0f / static_cast<float>(simulationSpeed) : (1.0f / 60.0f);
 
     auto tasksInternal = sm_physicsThreadTasks.get();
     auto actualTasks = tasksInternal.get();
@@ -1137,7 +1138,7 @@ void PhysicsEngine::update(bool blockThread) {
     if (dt > 0.1f) dt = 0.1f; // Clamp long stalls to avoid solver explosions.
 
     if (sm_world != nullptr) {
-        const int maxSubSteps = sm_simulationSpeed > 0 ? 10 : 4;
+        const int maxSubSteps = simulationSpeed > 0 ? 10 : 4;
         sm_world->stepSimulation(dt, maxSubSteps, fixedStep);
         checkBrokenJointsNoLock();
     }

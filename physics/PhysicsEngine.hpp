@@ -168,8 +168,8 @@ public:
     static void removeBodies(const std::vector<Identifier>& sceneNodes);
 
     // User Options:
-    // Sets the simulation speed in FPS (set to 0 or leave empty to synchronize physics simulation speed and rendering framerate)
-    inline static void setSimulationSpeed(int speed = 0) { sm_simulationSpeed = speed; }
+    // Sets the physics step rate, including while physics is running. Nonpositive values use the default 60 Hz step.
+    inline static void setSimulationSpeed(int speed = 0) { sm_simulationSpeed.store(speed, std::memory_order_relaxed); }
     static void pauseSimulation();
     static void resumeSimulation();
     inline static bool isSimulationPaused() { return sm_pauseRequests.load(std::memory_order_acquire) > 0; }
@@ -262,7 +262,7 @@ private:
     inline static btSoftBodyWorldInfo* sm_softBodyWorldInfo;
     inline static btGhostPairCallback* sm_ghostPairCallback = nullptr;
     inline static btITaskScheduler* sm_taskScheduler = nullptr;
-    inline static int sm_simulationSpeed = 0;
+    inline static std::atomic_int sm_simulationSpeed = 0;
     inline static std::unordered_map<Identifier, CollisionCallback> sm_collisionCallbacks;
     inline static Identifier sm_collisionCallbackIDCounter = 0;
     inline static std::unordered_map<Identifier, MovementTask> sm_moveTasks;

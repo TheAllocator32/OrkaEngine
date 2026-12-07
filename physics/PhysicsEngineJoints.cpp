@@ -1,7 +1,7 @@
 /*
  * File: PhysicsEngineJoints.cpp
  *
- * The PhysicsEngine's joint & constraint implementation (connects SceneNodes with each other... or with the world)
+ * The PhysicsEngine's joint & constraint implementation (connects SceneNodes with each other... or with the void if you which to summon bugs)
  *
  * This file is part of Orka Engine - the game engine that stays out of your way
  *
@@ -799,9 +799,9 @@ float PhysicsEngine::getJointAppliedImpulse(Identifier joint) {
     scheduleBlocking([joint, &impulse]() {
         PhysicsJoint* data = getJointNoLock(joint, "getJointAppliedImpulse");
         if (!data || !data->feedback || !data->enabled || data->broken) return; // Disabled joints keep stale feedback
-        const float fixedStep = sm_simulationSpeed > 0 ? 1.0f / static_cast<float>(sm_simulationSpeed) : (1.0f / 60.0f);
+        const float lastStep = sm_world->getSolverInfo().m_timeStep;
         const float force = std::max(data->feedback->m_appliedForceBodyA.length(), data->feedback->m_appliedForceBodyB.length()); // One side may be the world
-        impulse = force * fixedStep; // Bullet stores force = impulse / step
+        impulse = force * lastStep; // Bullet stores force = impulse / step
     });
     return impulse;
 }
