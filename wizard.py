@@ -269,6 +269,8 @@ int main(int argc, char* argv[]) {{
 
     return f'''{includes}
 
+#include <SDL3/SDL_main.h>
+
 int main(int argc, char* argv[]) {{
     (void)argc;
     (void)argv;
@@ -347,6 +349,16 @@ if(ORKA_HEADLESS)
 endif()
 
 add_executable({executable_name} ${{SRC}})
+
+if(IOS)
+    string(REGEX REPLACE "[^a-zA-Z0-9-]" "-" bundle_name "{executable_name}")
+    set_target_properties({executable_name} PROPERTIES
+        MACOSX_BUNDLE_GUI_IDENTIFIER "local.orka.${{bundle_name}}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "1"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "local.orka.${{bundle_name}}"
+    )
+endif()
 
 include("${{CMAKE_SOURCE_DIR}}/src/orka/orka.cmake")
 

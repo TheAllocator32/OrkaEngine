@@ -34,6 +34,7 @@
 #ifdef __linux__
 #include <unistd.h>
 #elif __APPLE__
+#include <TargetConditionals.h>
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #elif defined(_WIN32)
@@ -629,6 +630,10 @@ bonus HardwareJudger::judgeYourself() {
 }
 
 malus_or_bonus HardwareJudger::judgeNetwork() {
+#if defined(__APPLE__) && TARGET_OS_IOS
+    g_hardwareJudgement.comments.push_back("Ping: not available yet on iOS. Your WiFi escapes judgement... for now.");
+    return 0;
+#else
     std::string address = sm_gameServerAddress;
     std::string command;
 
@@ -685,6 +690,7 @@ malus_or_bonus HardwareJudger::judgeNetwork() {
         g_hardwareJudgement.comments.push_back("Couldn't determine ping. Did you unplug the server?");
         return 100;
     }
+#endif
 }
 
 bonus HardwareJudger::judgeEnvironment() {

@@ -752,14 +752,30 @@ void GUIRendererImGUI::ensureInitialized() {
     }
 
     ImGuiIO& io = ImGui::GetIO();
+#if (defined(SDL_PLATFORM_MACOS) || defined(SDL_PLATFORM_IOS)) && IMGUI_VERSION_NUM >= 19300
+    // The font atlas is built before SDL reports the Retina framebuffer scale.
+    if (io.Fonts->Fonts.empty()) {
+        io.Fonts->AddFontDefaultVector();
+    }
+#endif
     io.BackendRendererName = "orka_bgfx";
     io.BackendPlatformName = "orka_sdl3";
     io.BackendFlags |= ImGuiBackendFlags_HasMouseCursors;
     io.BackendFlags |= ImGuiBackendFlags_HasSetMousePos;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
+#if IMGUI_VERSION_NUM >= 19110
+    ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
+    platformIO.Platform_GetClipboardTextFn = [](ImGuiContext*) {
+        return getClipboardText(nullptr);
+    };
+    platformIO.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) {
+        setClipboardText(nullptr, text);
+    };
+#else
     io.GetClipboardTextFn = getClipboardText;
     io.SetClipboardTextFn = setClipboardText;
     io.ClipboardUserData = nullptr;
+#endif
 
     state->fontAtlasDirty = true;
     state->initialized = true;

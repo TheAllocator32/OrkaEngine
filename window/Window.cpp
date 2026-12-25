@@ -342,6 +342,9 @@ void Window::create(std::string_view title, vector2di size, bool fullscreen, boo
     const int height = getSizeComponent(size, false);
 
     SDL_WindowFlags flags = 0;
+#if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_TVOS)
+    flags |= SDL_WINDOW_METAL;
+#endif
     if (resizable) {
         flags |= SDL_WINDOW_RESIZABLE;
     }

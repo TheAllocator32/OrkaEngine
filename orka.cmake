@@ -208,6 +208,13 @@ endif()
 
 if(NOT ORKA_ENABLE_AUDIO)
     list(APPEND ORKA_COMPILEFLAGS ORKA_DISABLE_AUDIO)
+elseif(IOS)
+    # miniaudio uses Objective-C through AVFoundation on iOS.
+    enable_language(OBJC)
+    set_source_files_properties(
+        "${CMAKE_CURRENT_LIST_DIR}/audio/ext_miniaudio.c"
+        PROPERTIES LANGUAGE OBJC
+    )
 endif()
 
 if(NOT ORKA_ENABLE_GAMEPLAY)

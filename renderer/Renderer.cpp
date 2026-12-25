@@ -47,6 +47,17 @@
    #define ORKA_RENDERER_SINGLE_THREADED
 #endif
 
+#if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_TVOS)
+static SDL_MetalView sg_metalView = nullptr;
+
+static void destroyMetalView() {
+    if (sg_metalView) {
+        SDL_Metal_DestroyView(sg_metalView);
+        sg_metalView = nullptr;
+    }
+}
+#endif
+
 static RenderTarget* sg_rendererRenderTargetOverride = nullptr;
 static constexpr uint16_t xg_maxBasicLights = 8;
 
@@ -718,11 +729,23 @@ static bool bindSDL3WindowToBGFX(SDL_Window *window, bgfx::PlatformData &out) {
         return true;
     }
 
+#if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_TVOS)
     if (std::strcmp(driver, "uikit") == 0) {
-        out.type = bgfx::NativeWindowHandleType::Default;
-        out.nwh = SDL_GetPointerProperty(windowProps, SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
-        return out.nwh != nullptr;
+        // BGFX needs the CAMetalLayer on UIKit. Keep its view alive until shutdown.
+        sg_metalView = SDL_Metal_CreateView(window);
+        if (!sg_metalView) {
+            Logger::log(LET_ERROR, "Orka, Renderer", std::string("SDL_Metal_CreateView failed: ") + SDL_GetError());
+            return false;
+        }
+        out.nwh = SDL_Metal_GetLayer(sg_metalView);
+        if (!out.nwh) {
+            Logger::log(LET_ERROR, "Orka, Renderer", "SDL_Metal_GetLayer returned a null CAMetalLayer.");
+            destroyMetalView();
+            return false;
+        }
+        return true;
     }
+#endif
 
     if (std::strcmp(driver, "android") == 0) {
         out.type = bgfx::NativeWindowHandleType::Default;
@@ -790,6 +813,9 @@ void Renderer::init(RenderSystemType rst) {
 
 
     if (!bgfx::init(initInfo)) {
+#if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_TVOS)
+        destroyMetalView();
+#endif
         sm_usedRenderSystem = RST_NONE;
         Shader::setActiveRenderSystem(sm_usedRenderSystem);
         Logger::log(LET_ERROR, "Orka, Renderer", std::string("BGFX init failed: ") + SDL_GetError());
@@ -1051,6 +1077,9 @@ void Renderer::deinit() {
 
     clearRuntimeResources();
     bgfx::shutdown();
+#if defined(SDL_PLATFORM_IOS) || defined(SDL_PLATFORM_TVOS)
+    destroyMetalView();
+#endif
     sm_isInitialized = false;
     sm_usedRenderSystem = RST_NONE;
     sm_requestedRenderSystem = RST_AUTO;
