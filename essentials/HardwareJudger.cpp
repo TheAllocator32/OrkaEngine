@@ -137,47 +137,47 @@ int architectureBonusMalus() {
 int neutralCPUEvaluation() {
     int score = 0;
 
-    unsigned int cores = std::thread::hardware_concurrency();
+    unsigned int threads = std::thread::hardware_concurrency();
 
-    if (cores == 0) {
+    if (threads == 0) {
         g_hardwareJudgement.comments.push_back("We couldn't detect your core count. Are you running this on a rock?");
-        return -20;
+        return -15;
     }
 
-    std::string coresStr = std::to_string(cores) + " " + (cores == 1 ? "core" : "cores") + " - ";
+    std::string threadsStr = std::to_string(threads) + " " + (threads == 1 ? "thread" : "threads") + " detected - ";
 
-    if (cores == 1) {
-        g_hardwareJudgement.comments.push_back("Single-threaded sadness. Not even JavaScript deserves this!");
-        score -= 10;
-    } else if (cores == 2) {
-        g_hardwareJudgement.comments.push_back("Two cores. Just enough to DOWNLOAD a game.");
-        score -= 5;
-    } else if (cores <= 4) {
-        g_hardwareJudgement.comments.push_back("Quad-core or maybe some exotic 7 core CPU. Acceptable... in 2010.");
+    if (threads == 1) {
+        g_hardwareJudgement.comments.push_back("Your CPU is a single-threaded sadness. Not even JavaScript deserves this!");
+        score -= 20;
+    } else if (threads == 2) {
+        g_hardwareJudgement.comments.push_back("Your CPU has two threads. I am not sure if this is even enough to DOWNLOAD a game today...");
+        score -= 8;
+    } else if (threads <= 4) {
+        g_hardwareJudgement.comments.push_back("Quad-core or maybe some exotic 7 core CPU detected. Acceptable... in 2010.");
         score -= 2;
-    } else if (cores <= 8) {
-        g_hardwareJudgement.comments.push_back(coresStr + "You have enough threads to run a game. Barely.");
-        score += 0;
-    } else if (cores <= 12) {
-        g_hardwareJudgement.comments.push_back(coresStr + "Your CPU seems serious about multitasking. Respectable.");
+    } else if (threads <= 8) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "You have enough threads to run a game. Barely.");
         score += 4;
-    } else if (cores <= 16) {
-        g_hardwareJudgement.comments.push_back(coresStr + "A solid CPU for gaming and feeling superior.");
-        score += 6;
-    } else if (cores <= 24) {
-        g_hardwareJudgement.comments.push_back(coresStr + "You could probably run the game and simulate the weather at the same time.");
-        score += 10;
-    } else if (cores <= 32) {
-        g_hardwareJudgement.comments.push_back(coresStr + "Who hurt you? This many cores aren't healthy.");
-        score += 20;
-    } else if (cores <= 64) {
-        g_hardwareJudgement.comments.push_back(coresStr + "Okay, you’re not gaming. You’re rendering the next Pixar film.");
-        score += 25;
-    } else if (cores <= 80) {
-        g_hardwareJudgement.comments.push_back(coresStr + "What the hell?? Hey, our Server has 20 cores and you Play our game on a 80+ Core CPU!?!");
-        score += 40;
+    } else if (threads <= 12) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "Your CPU seems serious about multitasking. Respectable.");
+        score += 8;
+    } else if (threads <= 16) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "A solid CPU for gaming and feeling superior.");
+        score += 12;
+    } else if (threads <= 24) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "You could probably run the game and simulate the weather at the same time.");
+        score += 16;
+    } else if (threads <= 32) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "Who hurt you? This many threads aren't healthy.");
+        score += 23;
+    } else if (threads <= 64) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "Wait... Why are you gaming? You’re supposed to render the next Pixar film!");
+        score += 30;
+    } else if (threads <= 80) {
+        g_hardwareJudgement.comments.push_back(threadsStr + "What the hell?? Who are you!?");
+        score += 45;
     } else {
-        g_hardwareJudgement.comments.push_back(coresStr + "Congratulations! Your CPU is a war crime in some jurisdictions.");
+        g_hardwareJudgement.comments.push_back(threadsStr + "Congratulations! Your CPU is a war crime in some jurisdictions.");
         score += 70;
     }
 
@@ -206,212 +206,228 @@ std::string getCpuModelName() {
 int processorNameBonusMalus() {
     std::string name = getCpuModelName();
     std::string lower = name;
-    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
 
     int score = 0;
 
     // oof
-    if (lower.find("atmega328p") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("ATmega328P - nice try. Go blink an LED. \n\t No wait... WHAT!?!?!? To be serious... I added this 'CPU' as a joke because why not... And you got Orka working there?? That's honestly an achievement! This message alone will exceed your RAM.");
-        return -100000;
-    }
     if (lower.find("tegra x1") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Tegra X1 - modern by Nintendo standards.");
-        return -10000;
+        g_hardwareJudgement.comments.push_back("Tegra X1 detected - modern by Nintendo standards.");
+        return -1000;
     }
     if (lower.find("celeron") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Celeron - slower than your grandma's handwriting.");
+        g_hardwareJudgement.comments.push_back("Celeron detected - slower than your grandma's handwriting.");
         return -100;
     }
     if (lower.find("atom") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Intel Atom - almost qualifies as a calculator.");
+        g_hardwareJudgement.comments.push_back("Intel Atom detected - almost qualifies as a calculator.");
         return -200;
     }
     if (lower.find("pentium 4") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Pentium 4 - hot, slow, and very 2003.");
+        g_hardwareJudgement.comments.push_back("Pentium 4 detected - hot, slow, and very 2003.");
         return -300;
     }
     if (lower.find("pentium d") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Pentium D - dual-core in the most disappointing way.");
+        g_hardwareJudgement.comments.push_back("Pentium D detected - dual-core in the most disappointing way.");
         return -400;
     }
     if (lower.find("phenom") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("AMD Phenom - not quite phenomenal.");
+        g_hardwareJudgement.comments.push_back("AMD Phenom detected - not quite phenomenal.");
         return -50;
     }
     if (lower.find("fx-") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("AMD FX - 8 cores, 0 performance.");
+        g_hardwareJudgement.comments.push_back("AMD FX detected - 8 cores, 0 performance.");
         return -80;
     }
     if (lower.find("centrino") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Centrino - Intel's favorite sticker.");
+        g_hardwareJudgement.comments.push_back("Intel Centrino CPU detected - Intel's favorite sticker.");
         return -42;
     }
     if (lower.find("via c3") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("VIA C3 - yes, it technically runs code.");
+        g_hardwareJudgement.comments.push_back("VIA C3 detected - yes, it technically runs code.");
         return -350;
     }
     if (lower.find("geode") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("AMD Geode - industrial chic, but don't expect frames.");
+        g_hardwareJudgement.comments.push_back("AMD Geode detected - industrial chic, but don't expect frames.");
         return -100;
     }
     if (lower.find("arm1176") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("ARM1176 - powering 15-year-old Raspberries... barely.");
+        g_hardwareJudgement.comments.push_back("ARM1176 CPU detected - powering 15-year-old Raspberries... barely.");
         return -500;
     }
 
     // Potato - mid range
     if (lower.find("i3-6100") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("i3-6100 - entry-level excellence back when YouTube had dislikes.");
+        g_hardwareJudgement.comments.push_back("i3-6100 detected - entry-level excellence back when YouTube had dislikes.");
         return -5;
     }
     if (lower.find("i5-2500k") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("i5-2500K - Sandy Bridge supremacy never dies.");
+        g_hardwareJudgement.comments.push_back("i5-2500K detected - Sandy Bridge supremacy never dies.");
         return +2;
     }
     if (lower.find("i7-2600k") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("i7-2600K - the cockroach of CPUs: still alive, still kicking.");
+        g_hardwareJudgement.comments.push_back("i7-2600K detected - the cockroach of CPUs: still alive, still slow.");
         return +3;
     }
     if (lower.find("ryzen 5 1600") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Ryzen 5 1600 - the multi-threaded working-class hero.");
+        g_hardwareJudgement.comments.push_back("Ryzen 5 1600 detected - the multi-threaded working-class hero.");
         return +5;
     }
     if (lower.find("xeon e5-2670") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Xeon E5-2670 - data center throwaway turned gaming budget legend.");
+        g_hardwareJudgement.comments.push_back("Xeon E5-2670 detected - data center throwaway turned gaming budget legend.");
         return +4;
     }
 
     // Good - Crazy
     if (lower.find("threadripper") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Threadripper - built for rendering universes.");
+        g_hardwareJudgement.comments.push_back("Threadripper detected - built for rendering universes.");
         return +25;
     }
     if (lower.find("epyc") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("EPYC - you're not a gamer, you're a computational deity.");
+        g_hardwareJudgement.comments.push_back("EPYC detected - you're not a gamer, you're a computational deity.");
         return +20;
     }
     if (lower.find("xeon platinum") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Xeon Platinum - this is not a gaming rig, it's a mainframe.");
+        g_hardwareJudgement.comments.push_back("Xeon Platinum detected - this is not a gaming rig, it's a mainframe.");
         return +20;
     }
     if (lower.find("xeon phi") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Xeon Phi - technically a CPU, philosophically a mistake.");
+        g_hardwareJudgement.comments.push_back("Xeon Phi detected - technically a CPU, philosophically a mistake.");
         return -200;
     }
     if (lower.find("power9") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("POWER9 - open, fast, obscure. Just like your taste.");
+        g_hardwareJudgement.comments.push_back("POWER9 detected - open, fast, obscure. Just like your taste.");
         return +25;
     }
     if (lower.find("ampere") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Ampere Altra - ARM takes revenge on x86, one rack at a time.");
+        g_hardwareJudgement.comments.push_back("Ampere Altra detected - ARM takes revenge on x86, one rack at a time.");
         return +15;
     }
     if (lower.find("apple m1") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Apple M1 - you escaped Intel. Good for you. Bad for our Physics Engine");
+        g_hardwareJudgement.comments.push_back("Apple M1 detected - you escaped Intel. Good for you. Bad for our Physics Engine");
         return +12;
     }
     if (lower.find("apple m2") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Apple M2 - fast, efficient, and locked tighter than Fort Knox.");
+        g_hardwareJudgement.comments.push_back("Apple M2 detected - fast, efficient, and locked tighter than Fort Knox.");
         return +14;
     }
+    if (lower.find("apple m3") != std::string::npos) {
+        g_hardwareJudgement.comments.push_back("Apple M3 detected - hardware ray tracing! Now if only Orka had raytracing support...");
+        return +16;
+    }
+    if (lower.find("apple m4") != std::string::npos) {
+        g_hardwareJudgement.comments.push_back("Apple M4 detected - incredible performance per watt. Questionable performance per dollar.");
+        return +18;
+    }
+    if (lower.find("apple m5") != std::string::npos) {
+        g_hardwareJudgement.comments.push_back("Apple M5 detected - five generations of Apple Silicon and your RAM is still a purchase-time decision.");
+        return +20;
+    }
+    if (lower.find("apple m6") != std::string::npos) {
+        g_hardwareJudgement.comments.push_back("Apple M6 detected - At this time I am not even sure if it exists.");
+        return +20;
+    }
     if (lower.find("ryzen 9 5950x") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Ryzen 9 5950X - AMD's final flex before going 3D.");
+        g_hardwareJudgement.comments.push_back("Ryzen 9 5950X detected - AMD's final flex before going 3D.");
         return +20;
     }
     if (lower.find("ryzen 9 7950x") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Ryzen 9 7950X - your socket is melting, but who cares?");
+        g_hardwareJudgement.comments.push_back("Ryzen 9 7950X detected - your socket is melting, but who cares?");
         return +25;
     }
     if (lower.find("i9-9900k") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("i9-9900K - the last good Intel chip before the chaos.");
+        g_hardwareJudgement.comments.push_back("i9-9900K detected - the last good Intel chip before the chaos.");
         return +10;
     }
     if (lower.find("i9-12900k") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("i9-12900K - performance meets power draw, both excessively.");
+        g_hardwareJudgement.comments.push_back("i9-12900K detected - performance meets power draw, both excessively.");
         return +20;
     }
     if (lower.find("i9-13900k") != std::string::npos || lower.find("i9-14900k") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("i9-13900K/14900K - absurd speed, absurd heat, absurd bragging rights.");
-        if (lower.find("i9-14900k") != std::string::npos) g_hardwareJudgement.comments.push_back("i9-14900K - the last good CPU before Intel went ultra :(");
+        g_hardwareJudgement.comments.push_back("i9-13900K/14900K detected - absurd speed, absurd heat, absurd bragging rights.");
+        if (lower.find("i9-14900k") != std::string::npos) g_hardwareJudgement.comments.push_back("i9-14900K detected - the last good CPU before Intel went ultra :(");
         return +30;
     }
 
     // WTF!??!
+    if (lower.find("atmega328p") != std::string::npos) {
+        g_hardwareJudgement.comments.push_back("ATmega328P detected - nice try. Go blink an LED. \n\t No wait... WHAT!?!?!? \n\t To be serious... I added this 'CPU' as a joke because why not... And you got Orka working there?? \n\t That's honestly an achievement! \n\t This message alone will exceed your RAM.");
+        return -100000;
+    }
     if (lower.find("zhaoxin") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Zhaoxin - proudly not quite VIA, not quite x86. But hey, it boots!");
+        g_hardwareJudgement.comments.push_back("Zhaoxin CPU detected - proudly not quite VIA, not quite x86. But hey, it boots!");
         return -150;
     }
     if (lower.find("transmeta") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Transmeta Crusoe - You’re literally running on a software-defined CPU. How retro.");
+        g_hardwareJudgement.comments.push_back("Transmeta Crusoe detected - You’re literally running on a software-defined CPU. How retro.");
         return -200;
     }
     if (lower.find("huawei") != std::string::npos || lower.find("kunpeng") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Huawei Kunpeng - ARM server power in your hands. Probably watched.");
+        g_hardwareJudgement.comments.push_back("Huawei Kunpeng detected - ARM server power in your hands. Probably watched.");
         return +10;
     }
     if (lower.find("hisilicon") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("HiSilicon - respect, but unless you're in Shenzhen, this is weird.");
+        g_hardwareJudgement.comments.push_back("HiSilicon CPU detected - respect, but unless you're in Shenzhen, this is weird.");
         return 0;
     }
     if (lower.find("rockchip") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Rockchip - the favorite SoC of budget Android tablets everywhere.");
+        g_hardwareJudgement.comments.push_back("Rockchip CPU detected - the favorite SoC of budget Android tablets everywhere.");
         return -50;
     }
     if (lower.find("allwinner") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Allwinner - well, not *you*.");
+        g_hardwareJudgement.comments.push_back("Allwinner CPU detected - despite what the name suggests, nobody is winning here.");
         return -70;
     }
     if (lower.find("elbrus") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Elbrus - Russian VLIW CPU. Mysterious, slow, and glorious.");
+        g_hardwareJudgement.comments.push_back("Elbrus CPU detected - Russian VLIW CPU. Mysterious, slow, and glorious.");
         return -20;
     }
     if (lower.find("ingenic") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Ingenic - MIPS lives! But only just.");
+        g_hardwareJudgement.comments.push_back("Ingenic CPU detected - MIPS lives! But only just.");
         return -100;
     }
     if (lower.find("risc-v") != std::string::npos || lower.find("riscv") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("RISC-V - you compiled this yourself, didn’t you?");
+        g_hardwareJudgement.comments.push_back("RISC-V CPU detected - you compiled this yourself, didn’t you?");
         return -10;
     }
     if (lower.find("ti am") != std::string::npos || lower.find("omap") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("TI OMAP - you’re running a smartphone SoC from 2008. Bold.");
+        g_hardwareJudgement.comments.push_back("TI OMAP detected - you’re running a smartphone SoC from 2008. Bold.");
         return -80;
     }
     if (lower.find("powerpc") != std::string::npos || lower.find("power mac") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("PowerPC - Apple called. They want their beige G5 tower back.");
+        g_hardwareJudgement.comments.push_back("PowerPC CPU detected - Apple called. They want their beige G5 tower back.");
         return -90;
     }
     if (lower.find("ibm z") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("IBM Z-series - this isn’t just a CPU, it’s a cultural artifact.");
+        g_hardwareJudgement.comments.push_back("IBM Z-series CPU detected - this isn’t just a CPU, it’s a cultural artifact.");
         return +30;
     }
     if (lower.find("ibm s") != std::string::npos && lower.find("390") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("IBM S/390 - mainframe detected. Please don't try to run Crysis.");
+        g_hardwareJudgement.comments.push_back("IBM S/390 detected - mainframe detected. Please don't try to run Crysis.");
         return +40;
     }
     if (lower.find("sun ultrasparc") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Sun UltraSPARC - you’re not playing the game, you’re porting it.");
+        g_hardwareJudgement.comments.push_back("Sun UltraSPARC CPU detected - you’re not playing the game, you’re porting it.");
         return -10;
     }
     if (lower.find("mips") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("MIPS - it’s alive... sort of.");
+        g_hardwareJudgement.comments.push_back("MIPS CPU detected - it’s alive... sort of.");
         return -30;
     }
     if (lower.find("sparc") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("SPARC - exotic, ancient, probably running Solaris 10.");
+        g_hardwareJudgement.comments.push_back("SPARC CPU detected - exotic, ancient, probably running Solaris 10.");
         return -15;
     }
     if (lower.find("loongson") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("Loongson - homegrown, beautiful, incompatible with everything.");
+        g_hardwareJudgement.comments.push_back("Loongson CPU detected - homegrown, beautiful, incompatible with everything.");
         return -60;
     }
     if (lower.find("via") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("VIA CPU - your machine is legally a typewriter.");
+        g_hardwareJudgement.comments.push_back("VIA CPU detected - your machine is legally a typewriter.");
         return -200;
     }
     if (lower.find("alphaserver") != std::string::npos || lower.find("ev6") != std::string::npos) {
-        g_hardwareJudgement.comments.push_back("DEC Alpha - you’re either a museum curator or a time traveler.");
+        g_hardwareJudgement.comments.push_back("DEC Alpha detected - you’re either a museum curator or a time traveler.");
         return +42;
     }
 
@@ -539,12 +555,12 @@ malus_or_bonus HardwareJudger::judgeGPU() {
             rstBonus = -10;
             break;
         case RST_METAL:
-            g_hardwareJudgement.comments.push_back("Metal Renderer used - Guys look! A loyal Apple user!");
+            g_hardwareJudgement.comments.push_back("Metal Renderer used - On a Mac you litterally have no other choice :/");
             rstBonus = +5;
             break;
         case RST_WEBGL:
-            g_hardwareJudgement.comments.push_back("WebGL Renderer used - Ouch... How dare you! Running me in a BROWSER!??");
-            rstBonus = +5;
+            g_hardwareJudgement.comments.push_back("WebGL Renderer used - Ouch... How dare you! Running Orka in a BROWSER!??");
+            rstBonus = -5;
             break;
         default:
             g_hardwareJudgement.comments.push_back("No Renderer detected - Uhm...");

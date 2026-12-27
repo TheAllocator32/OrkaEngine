@@ -32,12 +32,14 @@ static std::string maErrorDescription(ma_result result) {
         return "Audio format not supported (Why isn't FLAC OGG WAV or MP3 is enough for you?!? We DON'T support Apple fileformats!)";
     case MA_INVALID_FILE:
         return "Invalid file or unsupported format (Well... is your memory damaged?)";
+    case MA_DOES_NOT_EXIST:
+        return "File does not exist (Did you seriously forget to ship the assets?!?)";
     case MA_NO_BACKEND:
         return "No audio backend available (Maybe you forgot to plug your interface (or for our Windows users: forgot the ASIO drivers?))";
     case MA_ERROR:
         return "Unspecified error (Usually happens on Windows every 2 seconds)";
     default:
-        return "Unknown error code... WTF!?!?";
+        return "Unknown error code (" + std::to_string(static_cast<int>(result)) + ")... WTF!?!?";
     }
 }
 

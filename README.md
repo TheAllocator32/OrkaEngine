@@ -28,7 +28,7 @@
 - A **Rigid/Soft Body Physics system** based on Bullet Physics
 - Built-in **Audio support** (OGG, MP3, FLAC, WAV) supporting **3D effects** (doppler, reverb, etc.)
 - **Native GUI rendering**: Both *Dear ImGui* and *RmlUI* are directly integrated and can be used out of the box
-- Support for **many different platforms** (Windows, Linux, MacOS, currently supported)
+- Support for **many different platforms** (Windows, Linux, MacOS, currently supported, IOS wip)
 - An advanced **scripting system** (using ***Lua*** and/or ***AngelScript*** depending on what you choose) designed to build **modular games**
 - Human friendly [**WhaleML**](docs/concepts/WhaleML.md) DSL
 ### Additional stuff
@@ -147,7 +147,7 @@ ___
 | Leviathan              | 🛠️     | In development (see #42)                 |
 | Fileformats/Parsers    | ✅️     | Stable and blazingly fast                |
 | Leviathan server       | ✅️🛠️   | Grows as Leviathan grows                 |
-| Cross Platform Support | (✅️)🛠️💥️ | Tested Linux and Windows.                |
+| Cross Platform Support | (✅️)🛠️💥️ | Tested Linux, Windows and MacOS                |
 
 #### Overall Orka status: Almost everything in order! On our way to release candidate 2.1 🎉!
 
