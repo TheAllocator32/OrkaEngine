@@ -1,5 +1,5 @@
 # This file imports all required orka dependencies libraries
-# Copyright (c) 2024-2025 Lucas G. (TheAllocator32)
+# Copyright (c) 2024-2027 Lucas G. (TheAllocator32)
 
 option(ENABLE_DEBUG_INFO "Enable debug information in release builds" OFF)
 option(ORKA_HEADLESS "Build the networking/essentials-only headless runtime" OFF)

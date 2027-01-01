@@ -1,5 +1,5 @@
 # Compiler/platform setup that must run before project() for reliable toolchain detection.
-# Copyright (c) 2024-2026 Lucas G. (TheAllocator32)
+# Copyright (c) 2024-2027 Lucas G. (TheAllocator32)
 
 include_guard(GLOBAL)
 

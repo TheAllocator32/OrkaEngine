@@ -5,7 +5,7 @@
  *
  * This file is part of Orka Engine - the game engine that stays out of your way
  *
- * Copyright (c) 2024-2026 Lucas G. (aka TheAllocator32)
+ * Copyright (c) 2024-2027 Lucas G. (aka TheAllocator32)
  *
  * Licensed under the Apache License, Version 2.0.
  * See the LICENSE file in the project root for details.
@@ -227,3 +227,4 @@ quaternion ThirdPersonCameraSceneNode::buildLookRotation(const vector3df& lookDi
 
     return glm::normalize(glm::quat_cast(glm::mat3(right, up, forward)));
 }
+

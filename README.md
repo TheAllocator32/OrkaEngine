@@ -50,7 +50,7 @@
 
 ---
 ## Scripting Philosophy
-- Orka is designed as a **C++-only game engine**. That’s why:
+- Orka is designed as a **C++-first game engine**. That’s why:
 
 > **Scripts** are **data**
 - That doesn't mean "scripts are useless" or "scripts are no executable code" but:
@@ -107,14 +107,14 @@ Orka Engine is licensed under the **Apache License Version 2.0**.
 - **You CAN use Orka Engine in commercial projects.** (Which might surprise you)
 - **Modifications to Orka Engine don't have to be Open Source.** (But I would be really happy if you share them 😁)
 - **Your game itself does NOT have to be Open Source.** (Which is good for our closed source devs)
-- **No one can register patents on Orka Engine.** (Which is good for my sanity)
+- You **can't just take Orka's publicly available "inventions"** and patent them as your own. (Nice try though 😉)
 
 📜 See the file **[LICENSE](LICENSE)** in the project root for full details.
 
 ___
 ## Who did this?
 Orka is a hobby project created and maintained by **Lucas G.** (aka *TheAllocator32*).
-It was originally built for a game I wanted to create... and
+It was originally built for a game I wanted to create which I then gave up to work on Orka..... I am currently creating a game but another one....... and
 #### *I wanted full control - without fighting my engine*
 
 Moreover:
@@ -144,7 +144,7 @@ ___
 | Audio                  | ✅️✅️   | Playing audio since 2023 😎              |
 | Crypto                 | ✅️     | Encrypts like a bitcoin ASIC 🔒          |
 | Game Mode              | ✅️     | Brutally simplified, almost idiot proof! |
-| Leviathan              | 🛠️     | In development (see #42)                 |
+| Leviathan              | 🛠️     | In development (see issue #42)                 |
 | Fileformats/Parsers    | ✅️     | Stable and blazingly fast                |
 | Leviathan server       | ✅️🛠️   | Grows as Leviathan grows                 |
 | Cross Platform Support | (✅️)🛠️💥️ | Tested Linux, Windows and MacOS                |
@@ -173,8 +173,11 @@ ___
 
 > Note: Orka does not use Semantic Versioning! Versions ending in *.0* mark the development phase of a new series (I call them the ***chaos phase***). The first public release of a series is always *.1*.
 
+## Colaboration
+If you want to contribute something, first read [AI/Collab Policy](AIAndCollabPolicy.md)
+
 ---
 ### Congrats, you made it to the end of the README! 🎉
 
 
-> This readme was not made by ChatGPT, the emojis were my idea!
+> Orka Engine is not a Vibe Coded project! For more info see [AI/Collab Policy](AIAndCollabPolicy.md)

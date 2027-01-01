@@ -4,7 +4,7 @@ copyright_name = "Lucas G. (aka TheAllocator32)"
 new_header_lines = [
     " * This file is part of Orka Engine - the game engine that stays out of your way",
     " *",
-    f" * Copyright (c) 2024-2026 {copyright_name}",
+    f" * Copyright (c) 2024-2027 {copyright_name}",
     " *",
     " * Licensed under the Apache License, Version 2.0.",
     " * See the LICENSE file in the project root for details."
